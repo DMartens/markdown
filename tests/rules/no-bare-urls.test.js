@@ -640,5 +640,19 @@ ruleTester.run("no-bare-urls", rule, {
 				},
 			],
 		},
+		// GFM Autolink with filled position data
+		{
+			code: "[https://example.com]",
+			output: "[<https://example.com>]",
+			errors: [
+				{
+					messageId: "bareUrl",
+					line: 1,
+					column: 2,
+					endLine: 1,
+					endColumn: 21,
+				},
+			]
+		}
 	],
 });

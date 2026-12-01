@@ -155,6 +155,11 @@ ruleTester.run("no-reference-like-urls", rule, {
 			`,
 			language: "markdown/gfm",
 		},
+		// GFM Autolink with filled position data
+		{
+			code: "[https://example.com]",
+			language: 'markdown/gfm',
+		},
 		// Backslash escaping
 		`${"\\".repeat(1)}[Mercury](mercury)\n\n[mercury]: https://example.com/mercury`,
 		`${"\\".repeat(3)}[Mercury](mercury)\n\n[mercury]: https://example.com/mercury`,

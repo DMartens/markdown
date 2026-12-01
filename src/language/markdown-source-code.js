@@ -107,6 +107,29 @@ function extractInlineConfigCommentsFromHTML(node, sourceCode) {
 	return comments;
 }
 
+/**
+ * Infers the node position to start from the prior or parent node.
+ * The end is the calculated as the text offset from the start.
+ * Example: [https://example.com] is parsed as [ "[" (text), "https://example.com]" (link), "]" (text) ]
+ * @param   {Node} node   Node without position
+ * @param   {Node} parent Cannot be null as root always has position data
+ * @returns {Position} Position based on the prior sibling
+ */
+function inferMissingGfmAutolinkPosition(node, parent) {
+	const nodeIndex = parent.children.indexOf(node);
+	const start = nodeIndex !== 0 ? parent.children[nodeIndex - 1].position.end : parent.position.start;
+	const value = node.type === "text" ? node.value : node.url;
+
+	return {
+		start,
+		end: {
+			line: start.line,
+			column: start.column + value.length,
+			offset: start.offset + value.length,
+		},
+	};
+}
+
 //-----------------------------------------------------------------------------
 // Exports
 //-----------------------------------------------------------------------------
@@ -312,6 +335,11 @@ export class MarkdownSourceCode extends TextSourceCodeBase {
 		const visit = (node, parent) => {
 			// first set the parent
 			this.#parents.set(node, parent);
+
+			// The `position` property is not guaranteed to be set; only known missing case is for GFM autolinks (e.g. [https://example.com])
+			if (!node.position) {
+				node.position = inferMissingGfmAutolinkPosition(node, parent)
+			}
 
 			// then add the step
 			steps.push(

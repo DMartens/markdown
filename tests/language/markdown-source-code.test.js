@@ -13,6 +13,8 @@ import {
 	MarkdownSourceCode,
 } from "../../src/language/markdown-source-code.js";
 import { fromMarkdown } from "mdast-util-from-markdown";
+import { gfm } from "micromark-extension-gfm";
+import { gfmFromMarkdown } from "mdast-util-gfm";
 
 //------------------------------------------------------------------------------
 // Helpers
@@ -574,6 +576,29 @@ describe("MarkdownSourceCode", () => {
 				],
 				[2, "root", void 0],
 			]);
+		});
+
+		it("should add missing positions for GFM autolinks", () => {
+			const text = 'Hello [World][https://example.com]';
+			const gfmAst = fromMarkdown(text, { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] });
+			// eslint-disable-next-line no-new -- Calls traverse() setting "position" as side effect
+			new MarkdownSourceCode({ text, ast: gfmAst });
+			const paragraph = gfmAst.children[0];
+
+			assert.strictEqual(paragraph.children.length, 3);
+			assert.deepStrictEqual(paragraph.children[0].position, {
+				start: { line: 1, column: 1, offset: 0 },
+				end:   { line: 1, column: "Hello [World][".length + 1, offset: "Hello [World][".length },
+			});
+			assert.deepStrictEqual(paragraph.children[1].position, {
+				start: { line: 1, column: "Hello [World][".length + 1, offset: "Hello [World][".length },
+				end:   { line: 1, column: "Hello [World][https://example.com".length + 1, offset: "Hello [World][https://example.com".length },
+			});
+			assert.deepStrictEqual(paragraph.children[1].position, paragraph.children[1].children[0].position);
+			assert.deepStrictEqual(paragraph.children[2].position, {
+				start: { line: 1, column: "Hello [World][https://example.com".length + 1, offset: "Hello [World][https://example.com".length },
+				end:   { line: 1, column: "Hello [World][https://example.com]".length + 1, offset: "Hello [World][https://example.com]".length },
+			});
 		});
 	});
 });
